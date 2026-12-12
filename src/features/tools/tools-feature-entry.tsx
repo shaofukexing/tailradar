@@ -19,7 +19,8 @@ type ToolItem = {
 
 const toolItems = [
   {
-    description: 'Run the example wallet requests for signing in, signing messages, and sending transactions.',
+    description:
+      'Run the example wallet requests for signing in, signing messages, and signing transactions. Sending a transaction is only available off mainnet.',
     href: '/tools/wallet-actions',
     icon: 'wallet-outline',
     id: 'wallet-actions',

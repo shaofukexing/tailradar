@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailRadar — Risk radar for the long tail of Solana</title>
+<meta name="description" content="TailRadar is a native Android app that scores every newly launched Solana pool from 0 to 100 on six market factors plus an on-chain mint/freeze authority check, using CoinGecko Onchain mainnet data.">
+<meta name="theme-color" content="#030712">
+<!--
+  Single-file landing page for GitHub Pages.
+  - No external CSS/JS/fonts: everything is inlined so the page works offline and from any static host.
+  - Screenshots are the two real-device captures in this folder (screenshot-feed.png, screenshot-risk-report.png).
+  - Placeholders to replace before publishing: REPO_URL, APK_URL.
+-->
+<style>
+:root {
+  --bg: #030712;
+  --panel: #0b1220;
+  --panel-2: #111827;
+  --line: #1f2937;
+  --text: #f9fafb;
+  --muted: #9ca3af;
+  --dim: #6b7280;
+  --accent: #38bdf8;
+  --accent-2: #0ea5e9;
+  --green: #16a34a;
+  --yellow: #d97706;
+  --red: #dc2626;
+  --radius: 16px;
+  --maxw: 1080px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+section { padding: 72px 0; border-top: 1px solid rgba(31, 41, 55, 0.6); }
+section:first-of-type { border-top: 0; }
+.eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+h2 { font-size: clamp(26px, 3.6vw, 36px); margin-top: 10px; }
+.lede { color: var(--muted); font-size: 17px; margin-top: 14px; max-width: 68ch; }
+
+/* ---------- header ---------- */
+header.site {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(3, 7, 18, 0.86);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.nav { display: flex; align-items: center; gap: 16px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); font-size: 17px; }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.35), transparent 62%);
+  position: relative; flex: none;
+}
+.brand-mark::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+  background: var(--accent);
+}
+.nav-links { margin-left: auto; display: flex; gap: 22px; align-items: center; font-size: 14px; }
+.nav-links a { color: var(--muted); }
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+.nav-cta {
+  background: var(--accent-2); color: #fff; font-weight: 700;
+  padding: 8px 14px; border-radius: 10px;
+}
+.nav-cta:hover { color: #fff; text-decoration: none; filter: brightness(1.08); }
+.nav-toggle {
+  display: none; margin-left: auto; background: transparent; border: 1px solid var(--line);
+  color: var(--muted); border-radius: 10px; padding: 7px 11px; font-size: 13px; cursor: pointer;
+}
+
+/* ---------- hero ---------- */
+.hero { padding: 76px 0 68px; }
+.hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(34px, 5.2vw, 56px); margin-top: 16px; }
+.hero h1 span { color: var(--accent); }
+.hero p.sub { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 54ch; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.pill {
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+  font-size: 12px; color: var(--muted); background: rgba(17, 24, 39, 0.6);
+}
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 20px; border-radius: 12px; font-weight: 700; font-size: 15px;
+  border: 1px solid var(--line); color: var(--text); background: var(--panel-2);
+}
+.btn:hover { text-decoration: none; filter: brightness(1.1); }
+.btn.primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.cta-note { color: var(--dim); font-size: 12px; margin-top: 14px; }
+
+/* radar visual */
+.radar {
+  position: relative; width: min(360px, 100%); aspect-ratio: 1; margin: 0 auto;
+  border-radius: 50%; border: 1px solid #1e3a5f;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.14), transparent 58%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16) 0 1px, transparent 1px 34px);
+  overflow: hidden;
+}
+.radar::before, .radar::after {
+  content: ""; position: absolute; background: rgba(56, 189, 248, 0.16);
+}
+.radar::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.radar::after { top: 50%; left: 0; right: 0; height: 1px; }
+.sweep {
+  position: absolute; inset: -20%;
+  background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.34), rgba(56, 189, 248, 0) 32%, transparent 0);
+  animation: spin 5.5s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.blip {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%;
+  animation: pulse 2.6s ease-in-out infinite;
+}
+.blip.red { background: var(--red); box-shadow: 0 0 14px var(--red); }
+.blip.yellow { background: var(--yellow); box-shadow: 0 0 14px var(--yellow); }
+.blip.green { background: var(--green); box-shadow: 0 0 14px var(--green); }
+@keyframes pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+.radar-caption { text-align: center; color: var(--dim); font-size: 12px; margin-top: 16px; }
+
+/* ---------- cards ---------- */
+.grid { display: grid; gap: 16px; margin-top: 32px; }
+.grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px;
+}
+.card h3 { font-size: 17px; }
+.card p { color: var(--muted); font-size: 14.5px; margin-top: 8px; }
+.card .tag {
+  display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--dim); border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 9px; margin-bottom: 12px;
+}
+.card.planned { border-style: dashed; }
+.card.planned h3 { color: var(--muted); }
+
+/* problem */
+.problem-list { display: grid; gap: 12px; margin-top: 28px; max-width: 70ch; }
+.problem-list div {
+  border-left: 2px solid var(--red); padding: 4px 0 4px 16px; color: var(--muted); font-size: 16px;
+}
+.problem-list strong { color: var(--text); }
+
+/* ---------- score ---------- */
+.bands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.band { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--panel); }
+.band b { display: block; font-size: 22px; }
+.band span { color: var(--muted); font-size: 13px; }
+.band.green { border-color: rgba(22, 163, 74, 0.5); } .band.green b { color: var(--green); }
+.band.yellow { border-color: rgba(217, 119, 6, 0.5); } .band.yellow b { color: var(--yellow); }
+.band.red { border-color: rgba(220, 38, 38, 0.5); } .band.red b { color: var(--red); }
+
+.table-wrap { margin-top: 28px; border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+td.pts { color: var(--accent); font-weight: 700; white-space: nowrap; }
+td code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.note { color: var(--dim); font-size: 13px; margin-top: 14px; }
+
+/* ---------- calculator ---------- */
+.calc { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 28px; }
+.calc-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.field label b { color: var(--text); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--accent-2); }
+.inline-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+input[type="number"] {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text); padding: 9px 12px; font-size: 14px; font-family: inherit;
+}
+input[type="number"]:focus, input[type="range"]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+select {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text); padding: 9px 12px; font-size: 14px; font-family: inherit; margin-top: 8px;
+}
+select:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="range"]:disabled { opacity: 0.4; }
+.score-card {
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+  background: var(--panel); text-align: center; transition: border-color 0.2s;
+}
+.score-num { font-size: 64px; font-weight: 800; line-height: 1; }
+.score-label { font-size: 17px; font-weight: 700; margin-top: 4px; }
+.score-hint { color: var(--dim); font-size: 12px; margin-top: 6px; }
+.factors { margin-top: 20px; text-align: left; }
+.factor { margin-top: 14px; }
+.factor-head { display: flex; justify-content: space-between; font-size: 13.5px; }
+.factor-head b { color: var(--muted); font-weight: 600; }
+.track { background: var(--line); border-radius: 4px; height: 6px; margin-top: 6px; overflow: hidden; }
+.fill { height: 6px; border-radius: 4px; transition: width 0.2s, background-color 0.2s; }
+.factor-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+/* ---------- screenshots ---------- */
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 32px; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+figure img { width: 100%; height: auto; display: block; border-radius: 10px; background: #000; }
+figcaption { color: var(--muted); font-size: 13px; margin-top: 12px; }
+figcaption b { color: var(--text); }
+
+/* ---------- code / api ---------- */
+.call { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.call:last-child { border-bottom: 0; }
+.call code { color: var(--accent); }
+.call span { color: var(--muted); font-size: 14px; }
+.call em { color: var(--dim); font-style: normal; font-size: 12px; margin-left: auto; }
+pre {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px; overflow-x: auto; margin: 16px 0 0;
+}
+pre code { color: #cbd5e1; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* ---------- footer ---------- */
+footer.site { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--dim); font-size: 13px; }
+.disclaimer {
+  border: 1px solid rgba(217, 119, 6, 0.4); background: rgba(217, 119, 6, 0.08);
+  border-radius: 14px; padding: 16px 18px; color: #fcd9a0; font-size: 14px; margin-top: 24px;
+}
+footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .hero-grid, .calc { grid-template-columns: 1fr; }
+  .grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bands { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  section { padding: 52px 0; }
+  .hero { padding: 48px 0 44px; }
+  .grid.cols-3, .grid.cols-2, .shots { grid-template-columns: 1fr; }
+  .nav-links {
+    display: none; position: absolute; top: 60px; left: 0; right: 0;
+    flex-direction: column; align-items: flex-start; gap: 14px;
+    background: rgba(3, 7, 18, 0.97); border-bottom: 1px solid var(--line); padding: 16px 20px 20px;
+  }
+  .nav-links.open { display: flex; }
+  .nav-toggle { display: inline-block; }
+  .nav-links .nav-cta { width: 100%; text-align: center; }
+  .call em { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .sweep, .blip { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>TailRadar</a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks">Menu</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="#problem">Problem</a>
+      <a href="#features">Features</a>
+      <a href="#score">Risk score</a>
+      <a href="#data">Data</a>
+      <a href="#shots">Screens</a>
+      <a href="#status">Status</a>
+      <a class="nav-cta" href="#get">Get the app</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Solana long tail · Native Android</div>
+        <h1>An X-ray for <span>new Solana pools</span>, before you touch them.</h1>
+        <p class="sub">
+          New pools launch every minute and most of them are traps. TailRadar scans them as they appear, puts a
+          plain-language score from 0 to 100 on each one, and shows you exactly <em>why</em> it lost points — including
+          whether the deployer can still mint or freeze the token. The last gate before your wallet says yes.
+        </p>
+        <div class="pills">
+          <span class="pill">CoinGecko Onchain API</span>
+          <span class="pill">Solana mainnet pools</span>
+          <span class="pill">Mint &amp; freeze authority, read on-chain</span>
+          <span class="pill">Mobile Wallet Adapter</span>
+          <span class="pill">No API key in the APK</span>
+        </div>
+        <div class="cta-row">
+          <!-- REPO_URL placeholder -->
+          <a class="btn primary" href="https://github.com/shaofukexing/tailradar">View the repo</a>
+          <!-- APK_URL placeholder -->
+          <a class="btn" href="https://github.com/shaofukexing/tailradar/releases/latest">Download the APK</a>
+        </div>
+        <p class="cta-note">The repository is public; the APK link goes live with the first GitHub Release.</p>
+        <p class="cta-note">
+          Status: <span class="mono">tsc --noEmit</span> passes and the newest build has run on a real Android device
+          (mainnet default, watchlist persistence, mint/freeze authority) — see <a href="#status">Status</a>.
+        </p>
+      </div>
+      <div>
+        <div class="radar" role="img" aria-label="Animated radar sweep over a field of red, yellow and green pool blips">
+          <div class="sweep"></div>
+          <span class="blip red" style="left:26%;top:30%"></span>
+          <span class="blip red" style="left:63%;top:22%;animation-delay:.4s"></span>
+          <span class="blip red" style="left:38%;top:66%;animation-delay:.9s"></span>
+          <span class="blip yellow" style="left:70%;top:56%;animation-delay:.2s"></span>
+          <span class="blip yellow" style="left:19%;top:58%;animation-delay:1.3s"></span>
+          <span class="blip green" style="left:52%;top:42%;animation-delay:.7s"></span>
+        </div>
+        <p class="radar-caption">Most brand-new pools score red. That is the radar working as intended.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROBLEM ============ -->
+  <section id="problem">
+    <div class="wrap">
+      <div class="eyebrow">The problem</div>
+      <h2>The long tail is where the risk lives</h2>
+      <p class="lede">
+        On Solana, anyone can spin up a pool in seconds. The result is a constant stream of tokens with no history,
+        no liquidity and no way to tell a real launch from a rug.
+      </p>
+      <div class="problem-list">
+        <div><strong>A new pool every minute.</strong> By the time a token reaches a trending list, the interesting part is already over.</div>
+        <div><strong>Liquidity can vanish instantly.</strong> A thin pool is easy to move and hard to exit.</div>
+        <div><strong>The signals are scattered.</strong> Liquidity, age, order flow and volume live in different places and none of them say "danger" out loud.</div>
+        <div><strong>Jargon hides the risk.</strong> Raw numbers require the reader to already know what a healthy pool looks like.</div>
+        <div><strong>The rug hides in the mint account.</strong> A token can look fine on a chart while its deployer can still print new supply or freeze your account — that only shows up on-chain.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="features">
+    <div class="wrap">
+      <div class="eyebrow">What it does</div>
+      <h2>A radar feed, a risk report, and a gate before your wallet</h2>
+      <p class="lede">Driven by live Solana mainnet pool data from the CoinGecko Onchain API, plus direct mainnet RPC reads for the checks no market API exposes.</p>
+
+      <div class="grid cols-3">
+        <div class="card">
+          <span class="tag">Radar feed</span>
+          <h3>New pools &amp; trending</h3>
+          <p>Switch between the newest Solana pools and the trending ones. The feed refreshes every 60 seconds, with pull-to-refresh.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Pool card</span>
+          <h3>One badge per pool</h3>
+          <p>Each card shows price, 24h change, liquidity, 24h volume, DEX, pool age and a single risk badge. The badge is the market-only score — the authority check runs when you open the report.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Risk report</span>
+          <h3>Why this score</h3>
+          <p>Tap a pool for the full breakdown: every factor with its points, a bar and a one-line explanation — plus pool facts (price, liquidity, FDV, volume, age, buys/sells, DEX) and a link to the source pool.</p>
+        </div>
+        <div class="card">
+          <span class="tag">On-chain check</span>
+          <h3>Mint &amp; freeze authority</h3>
+          <p>The report reads the token's mint account on Solana mainnet and scores whether the deployer can still print supply or freeze holders. If the account can't be read, the factor is shown as <em>unknown</em> and is never scored as a pass.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Best effort</span>
+          <h3>Holder concentration</h3>
+          <p>Top-holder share is requested from the CoinGecko Onchain API. When the tier does not return it, the factor is hidden entirely rather than guessed — an unknown is not a risk signal.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Watchlist</span>
+          <h3>Star the pools you are watching</h3>
+          <p>Star a pool from the feed or from its report. The ★ Watchlist filter lists your starred pools and survives a restart — stored on-device with MMKV, so a pool that has left the feed stays reachable.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Your long tail</span>
+          <h3>Score what you already hold</h3>
+          <p>After connecting a wallet, TailRadar lists the SPL token accounts you hold on mainnet (both token programs) with mint and amount; tap one to open the risk report for its pool, or just read the mint address when no pool is listed. Read-only — no signature is requested.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Wallet</span>
+          <h3>Mobile Wallet Adapter</h3>
+          <p>Connect a Solana wallet with MWA, sign in with Solana, then see balance and recent activity from a Solana RPC client. The app starts on mainnet.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Honest failure modes</span>
+          <h3>It tells you when it can't see</h3>
+          <p>Timeouts, network errors and free-tier rate limits are surfaced in plain language with a Retry button — never a blank screen, never a silently invented number.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RISK SCORE ============ -->
+  <section id="score">
+    <div class="wrap">
+      <div class="eyebrow">How the score works</div>
+      <h2>Six market factors plus an on-chain authority check, no black box</h2>
+      <p class="lede">
+        The score is computed on-device: six factors from the pool market data the CoinGecko Onchain API returns, plus
+        the mint/freeze authority read from Solana mainnet and — when the API returns it — top-holder concentration.
+        Higher means safer to touch. The same rules are shown below — nothing is hidden behind a model.
+      </p>
+
+      <div class="bands">
+        <div class="band green"><b>65 – 100</b><span>Lower risk</span></div>
+        <div class="band yellow"><b>40 – 64</b><span>Caution</span></div>
+        <div class="band red"><b>0 – 39</b><span>High risk</span></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Factor</th><th>Points</th><th>What it measures</th><th>Full marks when</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Liquidity</td><td class="pts">25</td>
+              <td>Pool reserve in USD — how hard it is to move the price, and how hard it is for you to exit.</td>
+              <td>Reserve of $500K or more</td>
+            </tr>
+            <tr>
+              <td>Pool age</td><td class="pts">20</td>
+              <td>Time since the pool was created. The first day is the highest rug window.</td>
+              <td>30 days or older</td>
+            </tr>
+            <tr>
+              <td>Buy/sell balance (1h)</td><td class="pts">15</td>
+              <td>Share of buys in the last hour. Both extremes are suspicious: one-sided selling is dump pressure, one-sided buying is hype or wash trading.</td>
+              <td>40–65% buys, with at least 5 trades</td>
+            </tr>
+            <tr>
+              <td>Volume health (24h)</td><td class="pts">15</td>
+              <td>24h volume relative to liquidity. Volume that dwarfs liquidity suggests churn; near-zero volume suggests a dead pool.</td>
+              <td>Turnover between 0.1× and 3×</td>
+            </tr>
+            <tr>
+              <td>Volatility (1h)</td><td class="pts">15</td>
+              <td>Absolute 1-hour price move. Violent short-term swings are a warning, not a signal.</td>
+              <td>Move of 10% or less</td>
+            </tr>
+            <tr>
+              <td>Market size (FDV)</td><td class="pts">10</td>
+              <td>Fully diluted valuation — a proxy for whether the token has reached a size that is costly to manipulate.</td>
+              <td>FDV of $1M or more</td>
+            </tr>
+            <tr>
+              <td>Mint / freeze authority <span class="mono">(on-chain)</span></td><td class="pts">20</td>
+              <td>Whether the deployer can still print new supply (mint authority) or freeze token accounts (freeze authority), read from the token's mint account on Solana mainnet. Shown as <em>unknown</em> — and left out of the score — when the account cannot be read.</td>
+              <td>Both authorities revoked</td>
+            </tr>
+            <tr>
+              <td>Holder concentration</td><td class="pts">15</td>
+              <td>Share of supply held by the top 10 wallets, from the CoinGecko Onchain API. Hidden entirely when the tier does not return holder data, because an unknown here is not a risk signal.</td>
+              <td>Top 10 wallets hold 20% or less</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        Thresholds are step functions, not a trained model: each factor is scored from the value bands above and the
+        earned points are summed. The total is then <strong>normalised over the checks that actually returned data</strong>
+        — a check that could not run is never counted as a pass, and the report says how many points it was scaled over.
+        One hard rule sits on top: if both mint and freeze authority are still active the total is capped in
+        <strong>High risk</strong>, and if either one is active it cannot reach Lower risk — a strong market
+        cannot wash out a live rug lever.
+        The badge on a feed card is the market-only score (the six factors above); the authority check and holder
+        concentration run when you open the report, so the report's number can differ from the card's. A brand-new pool
+        with thin liquidity is expected to land in red — that is the point of the radar.
+      </p>
+
+      <!-- interactive mirror of risk-score.ts -->
+      <div class="calc">
+        <div class="calc-panel">
+          <h3>Try the scoring model</h3>
+          <p class="note" style="margin-top:6px">Move the inputs to see how the same rules respond. This mirrors the logic in the app.</p>
+
+          <div class="field">
+            <label for="liq">Liquidity (USD) <b id="liqOut">$2.6K</b></label>
+            <input type="range" id="liq" min="0" max="100" value="30">
+          </div>
+          <div class="field">
+            <label for="age">Pool age <b id="ageOut">31m</b></label>
+            <input type="range" id="age" min="0" max="100" value="31">
+          </div>
+          <div class="field">
+            <label>Trades in the last hour <b id="flowOut">30 buys / 5 sells</b></label>
+            <div class="inline-inputs">
+              <input type="number" id="buys" min="0" max="9999" value="30" aria-label="Buys in the last hour">
+              <input type="number" id="sells" min="0" max="9999" value="5" aria-label="Sells in the last hour">
+            </div>
+          </div>
+          <div class="field">
+            <label for="vol">24h volume (USD) <b id="volOut">$39.8K</b></label>
+            <input type="range" id="vol" min="0" max="100" value="52">
+          </div>
+          <div class="field">
+            <label for="move">1h price move (absolute %) <b id="moveOut">45%</b></label>
+            <input type="range" id="move" min="0" max="100" value="45">
+          </div>
+          <div class="field">
+            <label for="fdv">FDV (USD) <b id="fdvOut">$31.6K</b></label>
+            <input type="range" id="fdv" min="0" max="100" value="30">
+          </div>
+          <div class="field">
+            <label for="auth">Mint / freeze authority (on-chain) <b id="authOut">Both revoked</b></label>
+            <select id="auth">
+              <option value="both">Both revoked</option>
+              <option value="mint">Mint revoked, freeze authority active</option>
+              <option value="freeze">Freeze revoked, mint authority active</option>
+              <option value="none">Both active</option>
+              <option value="unknown">Unknown — mint account could not be read</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="holdersState">Holder concentration <b id="holdersOut">Hidden</b></label>
+            <select id="holdersState">
+              <option value="hidden">Not returned by the API — factor hidden</option>
+              <option value="known">Returned — top 10 wallets hold:</option>
+            </select>
+            <input type="range" id="holders" min="1" max="100" value="40" disabled aria-label="Share of supply held by the top 10 wallets">
+          </div>
+        </div>
+
+        <div class="score-card" id="scoreCard">
+          <div class="score-num" id="scoreNum">–</div>
+          <div class="score-label" id="scoreLabel">&nbsp;</div>
+          <div class="score-hint" id="scoreHint">TailRadar risk score · 100 = safest</div>
+          <div class="factors" id="factors"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section id="data">
+    <div class="wrap">
+      <div class="eyebrow">Data &amp; chain</div>
+      <h2>CoinGecko Onchain API on Solana mainnet</h2>
+      <p class="lede">The radar is market data from the CoinGecko Onchain API (GeckoTerminal); the checks that market data cannot answer are read straight from Solana mainnet.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <span class="tag">CoinGecko Onchain</span>
+          <h3>Pool data, all Solana mainnet</h3>
+          <div class="call"><code>GET /networks/solana/new_pools</code><em>New pools feed</em></div>
+          <div class="call"><code>GET /networks/solana/trending_pools</code><em>Trending feed</em></div>
+          <div class="call"><code>GET /networks/solana/pools/{address}</code><em>Risk report &amp; watchlist</em></div>
+          <div class="call"><code>GET /networks/solana/tokens/{address}/pools</code><em>Pool lookup for a holding</em></div>
+          <div class="call"><code>GET …/tokens/{address}/top_holders</code><em>Attempted — hidden when unavailable</em></div>
+          <p>
+            The pool calls use <span class="mono">include=base_token,quote_token,dex</span>. The score is derived
+            on-device from the returned reserve, <span class="mono">pool_created_at</span>, transactions, volume, price
+            change and FDV.
+          </p>
+        </div>
+        <div class="card">
+          <span class="tag">Solana mainnet RPC</span>
+          <h3>The checks market data can't answer</h3>
+          <div class="call"><code>getAccountInfo</code><em>Mint / freeze authority</em></div>
+          <div class="call"><code>getTokenAccountsByOwner</code><em>Your long tail holdings</em></div>
+          <p>
+            Both are plain JSON-RPC calls to <span class="mono">api.mainnet-beta.solana.com</span> with
+            <span class="mono">jsonParsed</span> encoding. The authority check reads the token's mint account; the
+            holdings read covers both the Token and Token-2022 programs, and a failure in one does not hide the other.
+          </p>
+          <p>
+            Every response is validated before it reaches a screen: a malformed or missing account degrades to
+            “unknown” instead of a crash or an invented number.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid cols-3">
+        <div class="card">
+          <span class="tag">Wallet</span>
+          <h3>MWA, mainnet by default</h3>
+          <p>
+            Wallet connect and Sign-In With Solana use Mobile Wallet Adapter; balances and activity come from a
+            <span class="mono">@solana/kit</span> RPC client (<span class="mono">getBalance</span>,
+            <span class="mono">getSignaturesForAddress</span>). The app <strong>starts on mainnet</strong>; the cluster and
+            its RPC URL are configurable under <strong>Settings → Cluster</strong>. The scaffold's demo transaction is
+            disabled on mainnet, so nothing can spend real SOL by accident. A mainnet RPC client is always used for the
+            <span class="mono">.skr</span> domain lookup and the Seeker Genesis Token check.
+          </p>
+        </div>
+        <div class="card">
+          <span class="tag">API key safety</span>
+          <h3>No key in the app or the repo</h3>
+          <p>
+            TailRadar ships with no API key. It targets the free public GeckoTerminal base URL, which needs none.
+            <span class="mono">EXPO_PUBLIC_*</span> values are inlined into the JS bundle and readable in the APK, so a
+            CoinGecko key must never be placed there — if one is used, it belongs in a server-side proxy only.
+          </p>
+        </div>
+        <div class="card">
+          <span class="tag">Attribution</span>
+          <h3>Every number traces to its source</h3>
+          <p>
+            The feed and the risk report both carry <em>“Data by GeckoTerminal · CoinGecko”</em>, the report states that
+            the authority check reads the mint account on Solana mainnet, and each report links out to the same pool on
+            GeckoTerminal so you can check the inputs yourself.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREENSHOTS ============ -->
+  <section id="shots">
+    <div class="wrap">
+      <div class="eyebrow">On a real device</div>
+      <h2>Screens</h2>
+      <p class="lede">Captured on an Android 10 device with live Solana mainnet pool data.</p>
+      <p class="note">
+        These two captures predate the newest build: they do not show the star, the ★ Watchlist filter, the mint/freeze
+        authority factor or the “scaled over N points” hint — treat the screenshots as the feed and report layout, not as the current feature set.
+      </p>
+      <div class="shots">
+        <figure>
+          <img src="screenshot-feed.png" alt="TailRadar radar feed showing newly launched Solana pools, each with price, 24h change, liquidity, volume and a coloured risk badge" loading="lazy" width="540" height="1170">
+          <figcaption><b>Radar feed</b> — newest Solana pools with price, 24h change, liquidity, volume and one risk badge per pool.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshot-risk-report.png" alt="TailRadar risk report for a single Solana pool showing the total score, the band label and six factor bars with points and one-line explanations" loading="lazy" width="540" height="1170">
+          <figcaption><b>Risk report</b> — the total score, the band, and six factors with their points and a one-line explanation each.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATUS ============ -->
+  <section id="status">
+    <div class="wrap">
+      <div class="eyebrow">Status</div>
+      <h2>What is built, and what is not</h2>
+      <p class="lede">Stated plainly, so nothing on this page is taken for more than it is.</p>
+      <div class="grid cols-3">
+        <div class="card">
+          <span class="tag">Implemented</span>
+          <h3>Risk score v2</h3>
+          <p>Six market factors plus the on-chain mint/freeze authority check, normalised over the checks that returned data. <em>Verified on device.</em></p>
+        </div>
+        <div class="card">
+          <span class="tag">Implemented</span>
+          <h3>Mainnet by default</h3>
+          <p>The app starts on Solana mainnet; devnet and testnet are one tap away under Settings → Cluster. <em>Verified on device.</em></p>
+        </div>
+        <div class="card">
+          <span class="tag">Implemented</span>
+          <h3>Watchlist</h3>
+          <p>Star a pool from the feed or from its report; the ★ Watchlist filter lists starred pools and survives a restart (MMKV). <em>Verified on device.</em></p>
+        </div>
+        <div class="card">
+          <span class="tag">Implemented</span>
+          <h3>Your long tail</h3>
+          <p>The wallet's SPL holdings on mainnet, read over RPC, with a tap through to the risk report. <em>Pending device verification.</em></p>
+        </div>
+        <div class="card planned">
+          <span class="tag">Not in the score</span>
+          <h3>Holder concentration</h3>
+          <p>The factor is requested from the API and hidden when the tier does not return it — so on the free public tier the score usually runs without it.</p>
+        </div>
+        <div class="card planned">
+          <span class="tag">Not built</span>
+          <h3>Server-side proxy / Analyst key</h3>
+          <p>The app targets the free public GeckoTerminal tier (about 30 calls per minute). There is no proxy and no API key in this repository.</p>
+        </div>
+        <div class="card planned">
+          <span class="tag">Not built</span>
+          <h3>Alerts &amp; price history</h3>
+          <p>No push alerts and no price-history charts; the watchlist also refreshes at most 10 starred pools at a time, to stay inside the free-tier rate limit.</p>
+        </div>
+      </div>
+      <p class="note">
+        <strong>Verification status:</strong> <span class="mono">tsc --noEmit</span> passes (strict, 0 errors) and this
+        build has run on a real Android 10 device: mainnet by default, watchlist persistence across restart, and the
+        mint/freeze authority factor scoring from a mainnet read. “Your long tail” holdings are implemented but not yet
+        verified end-to-end with a connected wallet.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ GET ============ -->
+  <section id="get">
+    <div class="wrap">
+      <div class="eyebrow">Get it</div>
+      <h2>Run TailRadar</h2>
+      <p class="lede">Native Android, built with React Native (Expo) and the official Solana Mobile wallet template.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <span class="tag">Install</span>
+          <h3>Download the APK</h3>
+          <p>Android 10 or newer. Install the APK from the repository's releases, or build it yourself.</p>
+          <div class="cta-row" style="margin-top:16px">
+            <a class="btn primary" href="https://github.com/shaofukexing/tailradar/releases/latest">APK download</a>
+          </div>
+        </div>
+        <div class="card">
+          <span class="tag">Build from source</span>
+          <h3>Repo &amp; steps</h3>
+          <p>Node 20+, JDK 17 and the Android SDK (API 34+) are enough to build a release APK.</p>
+          <pre><code>npm install
+npx expo prebuild -p android
+cd android &amp;&amp; ./gradlew assembleRelease</code></pre>
+          <div class="cta-row" style="margin-top:16px">
+            <a class="btn" href="https://github.com/shaofukexing/tailradar">github.com/shaofukexing/tailradar</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Not financial advice.</strong> TailRadar's score is a heuristic over public market data and one on-chain
+        read. It cannot detect a scam, it can only show you what the pool and the mint account look like right now. A
+        revoked mint authority does not make a token safe, and a check that could not run is shown as unknown rather than
+        as a pass. Never treat a score as a recommendation to buy or sell anything.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>TailRadar — built for the Superteam Earn “Long Tail” hackathon (CoinGecko API × Solana), Seeker Mobile Apps track.</div>
+    <div class="row">
+      <a href="https://github.com/shaofukexing/tailradar">Repository</a>
+      <a href="#score">How the score works</a>
+      <span>Data by GeckoTerminal · CoinGecko</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // ---------- mobile nav ----------
+  var toggle = document.getElementById('navToggle');
+  var links = document.getElementById('navLinks');
+  toggle.addEventListener('click', function () {
+    var open = links.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  links.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      links.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // ---------- risk score v2 mirror (src/features/radar/data-access/risk-score.ts) ----------
+  var HOUR = 3600000;
+  var DAY = 24 * HOUR;
+  var COLORS = { green: '#16A34A', yellow: '#D97706', red: '#DC2626' };
+
+  function usd(v) {
+    if (!isFinite(v) || v <= 0) return '$0';
+    if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+    if (v >= 1e3) return '$' + (v / 1e3).toFixed(1) + 'K';
+    return '$' + v.toFixed(2);
+  }
+  function ageText(ms) {
+    var minutes = Math.floor(ms / 60000);
+    if (minutes < 60) return minutes + 'm';
+    var hours = Math.floor(minutes / 60);
+    if (hours < 48) return hours + 'h';
+    return Math.floor(hours / 24) + 'd';
+  }
+  function logScale(t, min, max) { return min * Math.pow(max / min, t / 100); }
+
+  function scorePool(p) {
+    var f = [];
+    var liq = p.liquidity;
+    var liqScore = liq >= 500000 ? 25 : liq >= 100000 ? 20 : liq >= 25000 ? 14 : liq >= 5000 ? 8 : liq >= 1000 ? 4 : 1;
+    f.push({
+      label: 'Liquidity', score: liqScore, max: 25,
+      note: liq >= 25000 ? 'Pool is deep enough to exit' : 'Thin pool — hard to exit, easy to move'
+    });
+
+    var age = p.ageMs;
+    var ageScore = age >= 30 * DAY ? 20 : age >= 7 * DAY ? 16 : age >= DAY ? 11 : age >= 6 * HOUR ? 7 : age >= HOUR ? 4 : 1;
+    f.push({
+      label: 'Pool age', score: ageScore, max: 20,
+      note: age >= DAY ? 'Survived its first day' : 'Brand new pool — highest rug window'
+    });
+
+    var txTotal = p.buys + p.sells;
+    var buyRatio = txTotal > 0 ? p.buys / txTotal : 0.5;
+    var flowScore = txTotal < 5 ? 5 : (buyRatio >= 0.4 && buyRatio <= 0.65) ? 15 : buyRatio < 0.3 ? 3 : buyRatio > 0.85 ? 6 : 10;
+    f.push({
+      label: 'Buy/sell balance (1h)', score: flowScore, max: 15,
+      note: txTotal < 5 ? 'Almost no trades in the last hour'
+        : buyRatio < 0.3 ? 'Sells dominate — dump pressure'
+        : buyRatio > 0.85 ? 'One-sided buying — hype or wash trading'
+        : 'Two-sided flow looks organic'
+    });
+
+    var turnover = liq > 0 ? p.volume24h / liq : 0;
+    var turnScore = (turnover >= 0.1 && turnover <= 3) ? 15 : turnover > 10 ? 5 : turnover < 0.01 ? 6 : 10;
+    f.push({
+      label: 'Volume health (24h)', score: turnScore, max: 15,
+      note: turnover > 10 ? 'Volume dwarfs liquidity — churn/wash risk'
+        : turnover < 0.01 ? 'Near-zero volume — dead or illiquid'
+        : 'Volume is proportionate to liquidity'
+    });
+
+    var move = Math.abs(p.move1h);
+    var volScore = move <= 10 ? 15 : move <= 30 ? 10 : move <= 60 ? 6 : 2;
+    f.push({
+      label: 'Volatility (1h)', score: volScore, max: 15,
+      note: move > 60 ? 'Violent 1h price swing' : move > 30 ? 'Sharp 1h move' : 'Price action is comparatively calm'
+    });
+
+    var fdv = p.fdv;
+    var sizeScore = fdv >= 1000000 ? 10 : fdv >= 100000 ? 7 : fdv >= 10000 ? 4 : 2;
+    f.push({
+      label: 'Market size (FDV)', score: sizeScore, max: 10,
+      note: fdv >= 100000 ? 'Has reached a meaningful size' : 'Micro-cap — trivial to manipulate'
+    });
+
+    var unknowns = [];
+
+    // Mint / freeze authority (max 20) — mirrors scoreAuthorities() in risk-score.ts
+    if (p.authorities) {
+      var mintRevoked = p.authorities.mintAuthority === null;
+      var freezeRevoked = p.authorities.freezeAuthority === null;
+      f.push({
+        label: 'Mint / freeze authority', max: 20,
+        score: mintRevoked && freezeRevoked ? 20 : mintRevoked ? 10 : freezeRevoked ? 5 : 2,
+        note: mintRevoked && freezeRevoked
+          ? 'Mint and freeze authority are both revoked — supply is fixed and nobody can freeze your account'
+          : mintRevoked
+            ? 'Supply is fixed, but a freeze authority can still lock holders out'
+            : freezeRevoked
+              ? 'The mint authority can still print new supply at will'
+              : 'The deployer can still mint new supply and freeze holders — the classic rug setup'
+      });
+    } else {
+      unknowns.push({
+        label: 'Mint / freeze authority', max: 20, score: 0,
+        note: 'Unknown — the mint account could not be read from Solana mainnet, so this check is not scored'
+      });
+    }
+
+    // Holder concentration (max 15) — hidden entirely when the API tier returns no data
+    if (p.holders !== null) {
+      var share = p.holders;
+      f.push({
+        label: 'Holder concentration', max: 15,
+        score: share <= 20 ? 15 : share <= 35 ? 11 : share <= 50 ? 7 : share <= 70 ? 3 : 1,
+        note: share <= 35
+          ? 'The top 10 wallets hold ' + share.toFixed(0) + '% of supply — no single group controls it'
+          : 'The top 10 wallets hold ' + share.toFixed(0) + '% of supply — a few sellers can crash the price'
+      });
+    }
+
+    var earned = f.reduce(function (s, x) { return s + x.score; }, 0);
+    var availableMax = f.reduce(function (s, x) { return s + x.max; }, 0);
+    var rawTotal = availableMax > 0 ? Math.round((earned / availableMax) * 100) : 0;
+    var cap = !p.authorities ? 100
+      : (p.authorities.mintAuthority !== null && p.authorities.freezeAuthority !== null) ? 39
+      : (p.authorities.mintAuthority !== null || p.authorities.freezeAuthority !== null) ? 64 : 100;
+    var total = Math.min(rawTotal, cap);
+    var band = total >= 65 ? 'green' : total >= 40 ? 'yellow' : 'red';
+    var label = band === 'green' ? 'Lower risk' : band === 'yellow' ? 'Caution' : 'High risk';
+    return { total: total, band: band, label: label, factors: f, unknowns: unknowns, availableMax: availableMax };
+  }
+
+  var el = {
+    liq: document.getElementById('liq'), age: document.getElementById('age'),
+    buys: document.getElementById('buys'), sells: document.getElementById('sells'),
+    vol: document.getElementById('vol'), move: document.getElementById('move'), fdv: document.getElementById('fdv'),
+    auth: document.getElementById('auth'), holdersState: document.getElementById('holdersState'),
+    holders: document.getElementById('holders'),
+    liqOut: document.getElementById('liqOut'), ageOut: document.getElementById('ageOut'),
+    flowOut: document.getElementById('flowOut'), volOut: document.getElementById('volOut'),
+    moveOut: document.getElementById('moveOut'), fdvOut: document.getElementById('fdvOut'),
+    authOut: document.getElementById('authOut'), holdersOut: document.getElementById('holdersOut'),
+    scoreNum: document.getElementById('scoreNum'), scoreLabel: document.getElementById('scoreLabel'),
+    scoreHint: document.getElementById('scoreHint'),
+    scoreCard: document.getElementById('scoreCard'), factors: document.getElementById('factors')
+  };
+
+  var AUTH_LABELS = {
+    both: 'Both revoked',
+    mint: 'Mint revoked · freeze active',
+    freeze: 'Freeze revoked · mint active',
+    none: 'Both active',
+    unknown: 'Unknown'
+  };
+
+  function readInputs() {
+    var buys = Math.max(0, parseInt(el.buys.value, 10) || 0);
+    var sells = Math.max(0, parseInt(el.sells.value, 10) || 0);
+    var auth = el.auth.value;
+    var holdersKnown = el.holdersState.value === 'known';
+    return {
+      liquidity: logScale(+el.liq.value, 100, 5000000),
+      ageMs: logScale(+el.age.value, 60000, 45 * DAY),
+      buys: buys, sells: sells,
+      volume24h: logScale(+el.vol.value, 100, 10000000),
+      move1h: +el.move.value,
+      fdv: logScale(+el.fdv.value, 1000, 100000000),
+      authorities: auth === 'unknown' ? null : {
+        mintAuthority: (auth === 'both' || auth === 'mint') ? null : 'active',
+        freezeAuthority: (auth === 'both' || auth === 'freeze') ? null : 'active'
+      },
+      holders: holdersKnown ? +el.holders.value : null
+    };
+  }
+
+  function render() {
+    var p = readInputs();
+    el.liqOut.textContent = usd(p.liquidity);
+    el.ageOut.textContent = ageText(p.ageMs);
+    el.flowOut.textContent = p.buys + ' buys / ' + p.sells + ' sells';
+    el.volOut.textContent = usd(p.volume24h);
+    el.moveOut.textContent = Math.round(p.move1h) + '%';
+    el.fdvOut.textContent = usd(p.fdv);
+    el.authOut.textContent = AUTH_LABELS[el.auth.value];
+    el.holders.disabled = p.holders === null;
+    el.holdersOut.textContent = p.holders === null ? 'Hidden' : 'Top 10 hold ' + Math.round(p.holders) + '%';
+
+    var r = scorePool(p);
+    var color = COLORS[r.band];
+    el.scoreNum.textContent = r.total;
+    el.scoreNum.style.color = color;
+    el.scoreLabel.textContent = r.label;
+    el.scoreLabel.style.color = color;
+    el.scoreCard.style.borderColor = color;
+    el.scoreHint.textContent = 'TailRadar risk score · 100 = safest' +
+      (r.availableMax !== 100 ? ' · scaled over the ' + r.availableMax + ' points that could be checked' : '');
+
+    var html = '';
+    for (var i = 0; i < r.factors.length; i++) {
+      var f = r.factors[i];
+      html += '<div class="factor">' +
+        '<div class="factor-head"><b>' + f.label + '</b><span>' + f.score + '/' + f.max + '</span></div>' +
+        '<div class="track"><div class="fill" style="width:' + Math.round((f.score / f.max) * 100) + '%;background:' + color + '"></div></div>' +
+        '<div class="factor-note">' + f.note + '</div>' +
+        '</div>';
+    }
+    for (var j = 0; j < r.unknowns.length; j++) {
+      var u = r.unknowns[j];
+      html += '<div class="factor">' +
+        '<div class="factor-head"><b>' + u.label + '</b><span>unknown</span></div>' +
+        '<div class="track"></div>' +
+        '<div class="factor-note">' + u.note + '</div>' +
+        '</div>';
+    }
+    el.factors.innerHTML = html;
+  }
+
+  ['liq', 'age', 'buys', 'sells', 'vol', 'move', 'fdv', 'auth', 'holdersState', 'holders'].forEach(function (id) {
+    el[id].addEventListener('input', render);
+    el[id].addEventListener('change', render);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

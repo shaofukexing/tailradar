@@ -1,9 +1,20 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 import { formatAge, formatPrice, formatUsd, poolAgeMs, type GtPool } from '../data-access/gecko-api'
 import { BAND_COLORS, scorePool } from '../data-access/risk-score'
 
-export function RadarUiPoolCard({ pool, onPress }: { pool: GtPool; onPress: () => void }) {
+export function RadarUiPoolCard({
+  isWatched,
+  onPress,
+  onToggleWatch,
+  pool,
+}: {
+  isWatched: boolean
+  onPress: () => void
+  onToggleWatch: () => void
+  pool: GtPool
+}) {
   const risk = scorePool(pool)
   const change = pool.priceChangeH24
   const changeColor = change >= 0 ? '#16A34A' : '#DC2626'
@@ -26,6 +37,14 @@ export function RadarUiPoolCard({ pool, onPress }: { pool: GtPool; onPress: () =
             {pool.baseToken.name} · {pool.dexId.replace('solana_', '')} · {formatAge(poolAgeMs(pool))} old
           </Text>
         </View>
+        <TouchableOpacity
+          accessibilityLabel={isWatched ? 'Remove from watchlist' : 'Add to watchlist'}
+          hitSlop={8}
+          onPress={onToggleWatch}
+          style={styles.star}
+        >
+          <Ionicons color={isWatched ? '#FBBF24' : '#6B7280'} name={isWatched ? 'star' : 'star-outline'} size={20} />
+        </TouchableOpacity>
         <View style={[styles.badge, { borderColor: BAND_COLORS[risk.band] }]}>
           <View style={[styles.dot, { backgroundColor: BAND_COLORS[risk.band] }]} />
           <Text style={[styles.badgeText, { color: BAND_COLORS[risk.band] }]}>
@@ -76,6 +95,7 @@ const styles = StyleSheet.create({
   symbol: { color: '#F9FAFB', fontSize: 16, fontWeight: '700' },
   pair: { color: '#9CA3AF', fontWeight: '400' },
   name: { color: '#9CA3AF', fontSize: 12, marginTop: 2 },
+  star: { marginRight: 8, padding: 2 },
   badge: {
     alignItems: 'center',
     borderRadius: 999,

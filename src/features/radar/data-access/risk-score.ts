@@ -1,12 +1,15 @@
-import { poolAgeMs, type GtPool } from './gecko-api'
+import { poolAgeMs, type GtPool, type GtTopHolder } from './gecko-api'
+import type { MintAuthorities } from './solana-rpc'
 
-// TailRadar risk score v1 — computed purely from pool-level market data that
-// the free GeckoTerminal API exposes (liquidity, age, order flow, volume
-// health, volatility, size). Holder concentration and mint/freeze authority
-// checks are layered on top in v2 (Solana RPC + token info endpoints).
+// TailRadar risk score v2 — six market factors from the free GeckoTerminal pool
+// data, plus two on-chain checks: mint/freeze authority (Solana mainnet RPC)
+// and holder concentration (GeckoTerminal top holders, hidden when the tier
+// does not expose it).
 //
-// Score is 0-100 where higher means "safer to touch". Most brand-new pools
-// SHOULD score yellow/red — that is the product working as intended.
+// Score is 0-100 where higher means "safer to touch", normalised over the
+// checks that actually returned data — an unavailable check is never scored as
+// a pass. Most brand-new pools SHOULD score yellow/red; that is the product
+// working as intended.
 
 export type RiskBand = 'green' | 'yellow' | 'red'
 
@@ -22,14 +25,48 @@ export interface RiskResult {
   total: number
   band: RiskBand
   label: string
+  availableMax: number
   factors: RiskFactor[]
+  unknowns: RiskFactor[]
+}
+
+export interface RiskExtras {
+  authorities?: MintAuthorities | null
+  holders?: GtTopHolder[] | null
 }
 
 const HOUR = 3600_000
 const DAY = 24 * HOUR
 
-export function scorePool(pool: GtPool, now = Date.now()): RiskResult {
+function scoreAuthorities(authorities: MintAuthorities): RiskFactor {
+  const mintRevoked = authorities.mintAuthority === null
+  const freezeRevoked = authorities.freezeAuthority === null
+  const score = mintRevoked && freezeRevoked ? 20 : mintRevoked ? 10 : freezeRevoked ? 5 : 2
+  const note =
+    mintRevoked && freezeRevoked
+      ? 'Mint and freeze authority are both revoked — supply is fixed and nobody can freeze your account'
+      : mintRevoked
+        ? 'Supply is fixed, but a freeze authority can still lock holders out'
+        : freezeRevoked
+          ? 'The mint authority can still print new supply at will'
+          : 'The deployer can still mint new supply and freeze holders — the classic rug setup'
+  return { key: 'authorities', label: 'Mint / freeze authority', score, max: 20, note }
+}
+
+function scoreHolders(holders: GtTopHolder[]): RiskFactor {
+  const top = holders.slice(0, 10)
+  const share = top.reduce((sum, holder) => sum + holder.percentage, 0)
+  const score = share <= 20 ? 15 : share <= 35 ? 11 : share <= 50 ? 7 : share <= 70 ? 3 : 1
+  const note =
+    share <= 35
+      ? `The top ${top.length} wallets hold ${share.toFixed(0)}% of supply — no single group controls it`
+      : `The top ${top.length} wallets hold ${share.toFixed(0)}% of supply — a few sellers can crash the price`
+  return { key: 'holders', label: 'Holder concentration', score, max: 15, note }
+}
+
+export function scorePool(pool: GtPool, extras: RiskExtras = {}, now = Date.now()): RiskResult {
   const factors: RiskFactor[] = []
+  const unknowns: RiskFactor[] = []
 
   // Liquidity depth (max 25)
   const liq = pool.reserveInUsd
@@ -111,10 +148,42 @@ export function scorePool(pool: GtPool, now = Date.now()): RiskResult {
     note: fdv >= 100_000 ? 'Has reached a meaningful size' : 'Micro-cap — trivial to manipulate',
   })
 
-  const total = factors.reduce((sum, f) => sum + f.score, 0)
+  // On-chain: mint / freeze authority (max 20)
+  if (extras.authorities) {
+    factors.push(scoreAuthorities(extras.authorities))
+  } else {
+    unknowns.push({
+      key: 'authorities',
+      label: 'Mint / freeze authority',
+      score: 0,
+      max: 20,
+      note: 'Unknown — the mint account could not be read from Solana mainnet, so this check is not scored',
+    })
+  }
+
+  // Holder concentration (max 15) — hidden entirely when the API tier does not
+  // return holder data, because an unknown here is not a risk signal.
+  if (extras.holders && extras.holders.length > 0) {
+    factors.push(scoreHolders(extras.holders))
+  }
+
+  const earned = factors.reduce((sum, f) => sum + f.score, 0)
+  const availableMax = factors.reduce((sum, f) => sum + f.max, 0)
+  const rawTotal = availableMax > 0 ? Math.round((earned / availableMax) * 100) : 0
+  // Authority cap: market strength must not wash out a live rug lever. Both
+  // authorities active caps the report in High risk; either one active caps
+  // it below Lower risk. Unknown authorities do not cap (not scored as pass).
+  const cap = !extras.authorities
+    ? 100
+    : extras.authorities.mintAuthority !== null && extras.authorities.freezeAuthority !== null
+      ? 39
+      : extras.authorities.mintAuthority !== null || extras.authorities.freezeAuthority !== null
+        ? 64
+        : 100
+  const total = Math.min(rawTotal, cap)
   const band: RiskBand = total >= 65 ? 'green' : total >= 40 ? 'yellow' : 'red'
   const label = band === 'green' ? 'Lower risk' : band === 'yellow' ? 'Caution' : 'High risk'
-  return { total, band, label, factors }
+  return { total, band, label, availableMax, factors, unknowns }
 }
 
 export const BAND_COLORS: Record<RiskBand, string> = {

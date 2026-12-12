@@ -40,6 +40,20 @@ export interface GtPool {
 
 type Raw = Record<string, any>
 
+// GeckoTerminal sometimes returns HTML-escaped names (e.g. "Fiona &amp; Punch");
+// decode entities so they render as plain text.
+function decodeEntities(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  return value
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+
 function num(value: unknown): number {
   const n = typeof value === 'string' ? parseFloat(value) : (value as number)
   return Number.isFinite(n) ? n : 0
@@ -49,8 +63,8 @@ function parseToken(raw: Raw): GtToken {
   const a = raw.attributes ?? {}
   return {
     address: a.address ?? '',
-    name: a.name ?? 'Unknown',
-    symbol: a.symbol ?? '?',
+    name: decodeEntities(a.name) || 'Unknown',
+    symbol: decodeEntities(a.symbol) || '?',
     imageUrl: a.image_url ?? undefined,
     coingeckoCoinId: a.coingecko_coin_id ?? undefined,
   }
@@ -71,7 +85,7 @@ function parsePool(raw: Raw, tokensById: Map<string, GtToken>): GtPool {
   const txH24 = a.transactions?.h24 ?? {}
   return {
     address: a.address ?? '',
-    name: a.name ?? '',
+    name: decodeEntities(a.name),
     createdAt: a.pool_created_at ?? '',
     baseTokenPriceUsd: num(a.base_token_price_usd),
     fdvUsd: num(a.fdv_usd),
@@ -87,7 +101,7 @@ function parsePool(raw: Raw, tokensById: Map<string, GtToken>): GtPool {
     sellsH24: num(txH24.sells),
     dexId: rel.dex?.data?.id ?? '',
     baseToken,
-    quoteSymbol: quoteToken?.symbol ?? 'SOL',
+    quoteSymbol: quoteToken?.symbol || 'SOL',
   }
 }
 
@@ -99,12 +113,32 @@ function parsePoolList(json: Raw): GtPool[] {
   return (json.data ?? []).map((p: Raw) => parsePool(p, tokensById))
 }
 
+const REQUEST_TIMEOUT_MS = 15_000
+
+function describeStatus(status: number): string {
+  if (status === 429) return 'GeckoTerminal rate limit reached (free tier) — pull to refresh in a minute.'
+  if (status === 404) return 'This pool is no longer listed on GeckoTerminal.'
+  if (status === 401 || status === 403) return `GeckoTerminal rejected the request (${status}).`
+  return `GeckoTerminal request failed: ${status}`
+}
+
 async function getJson(path: string): Promise<Raw> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { Accept: 'application/json;version=20230302' },
-  })
-  if (!res.ok) throw new Error(`GeckoTerminal request failed: ${res.status}`)
-  return (await res.json()) as Raw
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: { Accept: 'application/json;version=20230302' },
+      signal: controller.signal,
+    })
+    if (!res.ok) throw new Error(describeStatus(res.status))
+    return (await res.json()) as Raw
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Request timed out — check your connection.')
+    if (error instanceof TypeError) throw new Error('Network request failed — check your connection.')
+    throw error
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 const INCLUDE = 'include=base_token,quote_token,dex'
@@ -124,6 +158,35 @@ export async function fetchPool(poolAddress: string): Promise<GtPool> {
     if (inc.type === 'token') tokensById.set(inc.id, parseToken(inc))
   }
   return parsePool(json.data ?? {}, tokensById)
+}
+
+export async function fetchTokenPools(tokenAddress: string): Promise<GtPool[]> {
+  return parsePoolList(await getJson(`/networks/solana/tokens/${tokenAddress}/pools?${INCLUDE}`))
+}
+
+export interface GtTopHolder {
+  address: string
+  percentage: number
+}
+
+// Holder data is not part of the free public tier, so any failure (402/403 on
+// an unentitled plan, rate limit, network) resolves to null and the caller
+// hides the factor instead of guessing.
+export async function fetchTopHolders(tokenAddress: string): Promise<GtTopHolder[] | null> {
+  let json: Raw
+  try {
+    json = await getJson(`/networks/solana/tokens/${tokenAddress}/top_holders`)
+  } catch {
+    return null
+  }
+  const holders: GtTopHolder[] = []
+  for (const raw of json.data ?? []) {
+    const a = (raw as Raw).attributes ?? {}
+    const percentage = num(a.percentage)
+    if (!Number.isFinite(percentage) || percentage <= 0) continue
+    holders.push({ address: a.address ?? '', percentage })
+  }
+  return holders.length > 0 ? holders.slice(0, 10) : null
 }
 
 export function poolAgeMs(pool: GtPool, now = Date.now()): number {

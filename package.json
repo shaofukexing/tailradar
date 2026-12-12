@@ -15,8 +15,8 @@
     "start": "expo start",
     "web": "expo start --web"
   },
-  "displayName": "Tailradar example",
-  "description": "A Solana mobile app template with Expo, React Native, Solana Kit, Mobile Wallet Adapter actions, and Uniwind.",
+  "displayName": "TailRadar",
+  "description": "Long-tail Solana pool radar with plain-language risk scores, built on the CoinGecko Onchain API.",
   "usecase": "Mobile",
   "keywords": [
     "expo",

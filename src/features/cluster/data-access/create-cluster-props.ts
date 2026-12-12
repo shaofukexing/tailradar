@@ -5,7 +5,7 @@ import { createMmkvCache } from '@/features/cluster/data-access/mmkv-cache'
 export const APP_CLUSTER_STORAGE_KEY = 'wallet-ui:cluster'
 export const APP_STORAGE_ID = 'tailradar'
 
-const storage = createMMKV({ id: APP_STORAGE_ID })
+export const storage = createMMKV({ id: APP_STORAGE_ID })
 
 export interface ClusterProviderConfig {
   store: ClusterStore
