@@ -10,7 +10,6 @@
   Single-file landing page for GitHub Pages.
   - No external CSS/JS/fonts: everything is inlined so the page works offline and from any static host.
   - Screenshots are the two real-device captures in this folder (screenshot-feed.png, screenshot-risk-report.png).
-  - Placeholders to replace before publishing: REPO_URL, APK_URL.
 -->
 <style>
 :root {
@@ -313,12 +312,10 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
           <span class="pill">No API key in the APK</span>
         </div>
         <div class="cta-row">
-          <!-- REPO_URL placeholder -->
           <a class="btn primary" href="https://github.com/shaofukexing/tailradar">View the repo</a>
-          <!-- APK_URL placeholder -->
           <a class="btn" href="https://github.com/shaofukexing/tailradar/releases/latest">Download the APK</a>
         </div>
-        <p class="cta-note">The repository is public; the APK link goes live with the first GitHub Release.</p>
+        <p class="cta-note">The repository is public and TailRadar v0.1.0 is available now — download the signed APK from the GitHub Release.</p>
         <p class="cta-note">
           Status: <span class="mono">tsc --noEmit</span> passes and the newest build has run on a real Android device
           (mainnet default, watchlist persistence, mint/freeze authority) — see <a href="#status">Status</a>.
