@@ -8,7 +8,7 @@ market size — each factor explained in one line, no jargon.
 
 Built for the **Superteam Earn "Long Tail" hackathon (CoinGecko API × Solana)**,
 Seeker Mobile Apps track. The project was created from scratch on
-**2026-12-10** (hackathon build window: 2026-12-01 – 2026-12-15).
+**2026-12-10** (hackathon build window: 2026-12-01 – 2026-12-15). **Landing page:** https://shaofukexing.github.io/tailradar/
 
 ## Screenshots
 
@@ -107,7 +107,7 @@ API proxy. Leave it unset (or delete `.env`) for a release build — a value
 pointing at `127.0.0.1` makes the APK talk to the phone itself and the radar
 will show nothing.
 
-Or grab the signed APK from this repository's **Releases** and install it on
+Or [download the signed APK (v0.1.0) directly](https://github.com/shaofukexing/tailradar/releases/download/v0.1.0/tailradar-v0.1.0.apk) and install it on
 any Android 10+ device.
 
 ## Tech
@@ -117,3 +117,8 @@ React Native (Expo SDK 58) · TypeScript · `@solana/kit` ·
 official Solana Mobile `expo-kit-wallet` template.
 
 *Risk scores are heuristics over public market data — not financial advice.*
+
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE).
+
