@@ -297,12 +297,13 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <div class="eyebrow">Solana long tail · Native Android</div>
-        <h1>An X-ray for <span>new Solana pools</span>, before you touch them.</h1>
+        <div class="eyebrow">Creator liability · Solana long tail · Native Android</div>
+        <h1>His last coin rugged. <span>TailRadar shows you his new one</span> — before you buy it.</h1>
         <p class="sub">
-          New pools launch every minute and most of them are traps. TailRadar scans them as they appear, puts a
-          plain-language score from 0 to 100 on each one, and shows you exactly <em>why</em> it lost points — including
-          whether the deployer can still mint or freeze the token. The last gate before your wallet says yes.
+          Serial ruggers don't disappear; they relaunch from a fresh wallet. TailRadar is the only radar that scores
+          the <strong>creator</strong>, not just the coin: deployer wallet age read on-chain caps the score of every
+          new pool, holder retention shows whether people are staying or exiting, and mint/freeze authority is read
+          straight from the mint account. One plain-language score, 0–100, with every lost point explained.
         </p>
         <div class="pills">
           <span class="pill">CoinGecko Onchain API</span>
@@ -313,9 +314,9 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
         </div>
         <div class="cta-row">
           <a class="btn primary" href="https://github.com/shaofukexing/tailradar">View the repo</a>
-          <a class="btn" href="https://github.com/shaofukexing/tailradar/releases/download/v0.1.0/tailradar-v0.1.0.apk">Download the APK</a>
+          <a class="btn" href="https://github.com/shaofukexing/tailradar/releases/tag/v0.2.0">Download the APK</a>
         </div>
-        <p class="cta-note">The repository is public and TailRadar v0.1.0 is available now — download the signed APK from the GitHub Release.</p>
+        <p class="cta-note">The repository is public and TailRadar v0.2.0 is available now — download the signed APK from the GitHub Release.</p>
         <p class="cta-note">
           Status: <span class="mono">tsc --noEmit</span> passes and the newest build has run on a real Android device
           (mainnet default, watchlist persistence, mint/freeze authority) — see <a href="#status">Status</a>.
@@ -333,6 +334,40 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
         </div>
         <p class="radar-caption">Most brand-new pools score red. That is the radar working as intended.</p>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ CREATOR LIABILITY CASE ============ -->
+  <section id="creator">
+    <div class="wrap">
+      <div class="eyebrow">The difference</div>
+      <h2>Creator liability: the deployer is part of the score</h2>
+      <p class="lede">
+        Every other scanner scores the token in front of you. TailRadar also scores the wallet behind it — because
+        on Solana the same hands launch again and again.
+      </p>
+      <div class="grid cols-3">
+        <div class="card">
+          <span class="tag">Replay · Day 0</span>
+          <h3>A fresh wallet launches</h3>
+          <p>A brand-new deployer wallet creates a pool. Market numbers can look fine — liquidity seeded, buys coming in. A token-only scanner sees a normal launch.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Replay · The tell</span>
+          <h3>TailRadar caps it</h3>
+          <p>TailRadar reads the deployer's on-chain signature history. Wallet under 1 day old: total capped in <strong>High risk (≤39)</strong>. Under 7 days: capped below Lower risk (≤64) — no amount of seeded liquidity washes it out.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Replay · Day 1</span>
+          <h3>Holders vote with their feet</h3>
+          <p>Holder retention watches 24h flow: if sells dominate, people are leaving, not holding — and the score says so in one line. You see the exit while it is happening, not after.</p>
+        </div>
+      </div>
+      <p class="note">
+        That is the whole pitch: <strong>this address rugged his last coin; today he launched a new one — and you
+        already saw it coming.</strong> Creator reputation and holder retention are two of the three dimensions in
+        every risk report, next to token attributes. Full formula: <a href="scoring.html">scoring methodology</a>.
+      </p>
     </div>
   </section>
 
@@ -725,7 +760,7 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
           <h3>Download the APK</h3>
           <p>Android 10 or newer. Install the APK from the repository's releases, or build it yourself.</p>
           <div class="cta-row" style="margin-top:16px">
-            <a class="btn primary" href="https://github.com/shaofukexing/tailradar/releases/download/v0.1.0/tailradar-v0.1.0.apk">APK download</a>
+            <a class="btn primary" href="https://github.com/shaofukexing/tailradar/releases/tag/v0.2.0">APK download</a>
           </div>
         </div>
         <div class="card">
