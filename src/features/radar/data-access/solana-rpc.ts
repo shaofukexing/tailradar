@@ -119,3 +119,38 @@ export async function fetchTokenHoldings(ownerAddress: string): Promise<TokenHol
   const holdings = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
   return holdings.sort((a, b) => Number(b.amount) - Number(a.amount))
 }
+
+export interface CreatorReputation {
+  creator: string
+  walletAgeDays: number | null
+  recentTxCount: number
+  cappedHistory: boolean
+}
+
+// Creator reputation MVP: the mint authority is the closest on-chain proxy
+// for the deployer. We read its signature history (public RPC, capped at
+// 1000) to estimate wallet age — a brand-new deployer wallet is a classic
+// serial-rug setup. When authority is revoked or history is unreadable we
+// return null and the factor degrades to "unknown", never a guessed pass.
+export async function fetchCreatorReputation(
+  mintAuthority: string | null,
+): Promise<CreatorReputation | null> {
+  if (!mintAuthority) return null
+  try {
+    const result = await rpc('getSignaturesForAddress', [mintAuthority, { limit: 1000 }])
+    if (!Array.isArray(result) || result.length === 0) return null
+    const times = result
+      .map((entry) => asRecord(entry)?.blockTime)
+      .filter((t): t is number => typeof t === 'number')
+    if (times.length === 0) return null
+    const oldest = Math.min(...times)
+    return {
+      creator: mintAuthority,
+      walletAgeDays: Math.max(0, (Date.now() / 1000 - oldest) / 86400),
+      recentTxCount: result.length,
+      cappedHistory: result.length >= 1000,
+    }
+  } catch {
+    return null
+  }
+}

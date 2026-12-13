@@ -6,7 +6,7 @@ import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatAge, formatPrice, formatUsd, poolAgeMs } from './data-access/gecko-api'
 import { BAND_COLORS, scorePool } from './data-access/risk-score'
 import { usePool } from './data-access/use-pools'
-import { useMintAuthorities, useTopHolders } from './data-access/use-token-risk'
+import { useCreatorReputation, useMintAuthorities, useTopHolders } from './data-access/use-token-risk'
 import { useWatchlist } from './data-access/watchlist-store'
 
 export function RadarFeatureDetail({ poolAddress }: { poolAddress: string }) {
@@ -15,7 +15,8 @@ export function RadarFeatureDetail({ poolAddress }: { poolAddress: string }) {
   const mintAddress = pool?.baseToken.address ?? ''
   const authorities = useMintAuthorities(mintAddress)
   const holders = useTopHolders(mintAddress)
-  const isScanning = authorities.isLoading || holders.isLoading
+  const creator = useCreatorReputation(authorities.data?.mintAuthority)
+  const isScanning = authorities.isLoading || holders.isLoading || creator.isLoading
 
   if (isLoading) {
     return (
@@ -37,7 +38,7 @@ export function RadarFeatureDetail({ poolAddress }: { poolAddress: string }) {
     )
   }
 
-  const risk = scorePool(pool, { authorities: authorities.data ?? null, holders: holders.data ?? null })
+  const risk = scorePool(pool, { authorities: authorities.data ?? null, holders: holders.data ?? null, creator: creator.data ?? null })
   const gtUrl = `https://www.geckoterminal.com/solana/pools/${pool.address}`
   const isWatched = watchlist.isWatched(pool.address)
 

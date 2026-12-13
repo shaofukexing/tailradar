@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TailRadar — Risk radar for the long tail of Solana</title>
-<meta name="description" content="TailRadar is a native Android app that scores every newly launched Solana pool from 0 to 100 on six market factors plus an on-chain mint/freeze authority check, using CoinGecko Onchain mainnet data.">
+<meta name="description" content="TailRadar is a native Android app that scores every newly launched Solana pool from 0 to 100 across three dimensions — token attributes, creator history and holder behaviour, using CoinGecko Onchain mainnet data.">
 <meta name="theme-color" content="#030712">
 <!--
   Single-file landing page for GitHub Pages.
@@ -416,7 +416,7 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
   <section id="score">
     <div class="wrap">
       <div class="eyebrow">How the score works</div>
-      <h2>Six market factors plus an on-chain authority check, no black box</h2>
+      <h2>Three-dimensional dynamic risk radar, no black box</h2>
       <p class="lede">
         The score is computed on-device: six factors from the pool market data the CoinGecko Onchain API returns, plus
         the mint/freeze authority read from Solana mainnet and — when the API returns it — top-holder concentration.
@@ -474,6 +474,16 @@ footer .row { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; 
               <td>Holder concentration</td><td class="pts">15</td>
               <td>Share of supply held by the top 10 wallets, from the CoinGecko Onchain API. Hidden entirely when the tier does not return holder data, because an unknown here is not a risk signal.</td>
               <td>Top 10 wallets hold 20% or less</td>
+            </tr>
+            <tr>
+              <td>Creator reputation <span class="mono">(on-chain)</span></td><td class="pts">15</td>
+              <td>Deployer wallet age from on-chain signature history. Serial ruggers cycle fresh wallets: under 1 day caps the total in High risk, under 7 days caps it below Lower risk. Unknown when history cannot be read.</td>
+              <td>Deployer wallet 180+ days old</td>
+            </tr>
+            <tr>
+              <td>Holder retention (24h)</td><td class="pts">15</td>
+              <td>Whether 24h flow stays two-sided or holders are exiting. Needs at least 20 trades in 24h, otherwise shown as unknown rather than guessed.</td>
+              <td>Sells 45% or less of 24h flow</td>
             </tr>
           </tbody>
         </table>
