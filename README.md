@@ -1,10 +1,14 @@
-# TailRadar — Long-Tail Radar for Solana
+# TailRadar — His last coin rugged. See his new one coming.
 
-**New Solana pools appear every minute; most of them are traps.** TailRadar is a
-native Android app that scans the long tail of Solana tokens as they launch,
-and puts a plain-language **risk score (0–100)** on every pool before you touch
-it: liquidity depth, pool age, buy/sell balance, volume health, volatility and
-market size — each factor explained in one line, no jargon.
+**Serial ruggers don't disappear; they relaunch from a fresh wallet.** Every
+other scanner scores the token in front of you. TailRadar scores the
+**creator** too: deployer wallet age read on-chain caps the score of every new
+Solana pool (fresh wallet under 1 day → capped in High risk), holder retention
+shows whether people are staying or exiting, and mint/freeze authority is read
+straight from the mint account. One plain-language **risk score (0–100)**,
+three dimensions — token attributes, creator liability, holder retention —
+every lost point explained in one line, no jargon, no black box
+([full methodology](docs/scoring.html)).
 
 Built for the **Superteam Earn "Long Tail" hackathon (CoinGecko API × Solana)**,
 Seeker Mobile Apps track. The project was created from scratch on
@@ -44,6 +48,31 @@ Real device (vivo V2057A, Android 10), live Solana mainnet pool data:
 - **Tools** — the scaffold's wallet examples. The demo that would submit a
   real transaction is withheld while the app targets mainnet, so nothing can
   spend real SOL by accident.
+
+## Scoring methodology (no black box)
+
+`total = min(round(earned / availableMax × 100), authorityCap, creatorCap)` —
+normalised over the checks that actually returned data; an unknown check is
+never scored as a pass. Bands: 65–100 Lower risk, 40–64 Caution, 0–39 High risk.
+
+| Dimension | Factor | Max | Full marks when |
+|---|---|---|---|
+| Token | Liquidity | 25 | reserve ≥ $500K |
+| Token | Pool age | 20 | ≥ 30 days |
+| Token | Buy/sell balance (1h) | 15 | buys 40–65% |
+| Token | Volume health (24h) | 15 | turnover 0.1–3× |
+| Token | Volatility (1h) | 15 | \|move\| ≤ 10% |
+| Token | Market size (FDV) | 10 | ≥ $1M |
+| Token | Mint / freeze authority (on-chain) | 20 | both revoked |
+| Token | Holder concentration | 15 | top-10 ≤ 20% |
+| **Creator liability** | Creator reputation (on-chain) | 15 | deployer wallet ≥ 180d |
+| **Holder retention** | Retention (24h flow) | 15 | sells ≤ 45% |
+
+Hard caps: both authorities active → ≤39; either active → ≤64; deployer
+wallet <1d → ≤39, <7d → ≤64. Every threshold band, data source and refresh
+rule: **[docs/scoring.html](docs/scoring.html)**
+(live: https://shaofukexing.github.io/tailradar/scoring.html).
+Source of truth: `src/features/radar/data-access/risk-score.ts`.
 
 ## How the CoinGecko API is used
 
@@ -114,7 +143,7 @@ API proxy. Leave it unset (or delete `.env`) for a release build — a value
 pointing at `127.0.0.1` makes the APK talk to the phone itself and the radar
 will show nothing.
 
-Or [download the signed APK (v0.1.0) directly](https://github.com/shaofukexing/tailradar/releases/download/v0.1.0/tailradar-v0.1.0.apk) and install it on
+Or [download the signed APK (v0.2.0) directly](https://github.com/shaofukexing/tailradar/releases/tag/v0.2.0) and install it on
 any Android 10+ device.
 
 ## Tech
