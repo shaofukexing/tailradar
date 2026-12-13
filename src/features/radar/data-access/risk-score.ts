@@ -1,7 +1,7 @@
 import { poolAgeMs, type GtPool, type GtTopHolder } from './gecko-api'
-import type { MintAuthorities } from './solana-rpc'
+import type { CreatorReputation, MintAuthorities } from './solana-rpc'
 
-// TailRadar risk score v2 — six market factors from the free GeckoTerminal pool
+// TailRadar risk score v3 — six market factors from the free GeckoTerminal pool
 // data, plus two on-chain checks: mint/freeze authority (Solana mainnet RPC)
 // and holder concentration (GeckoTerminal top holders, hidden when the tier
 // does not expose it).
@@ -33,6 +33,7 @@ export interface RiskResult {
 export interface RiskExtras {
   authorities?: MintAuthorities | null
   holders?: GtTopHolder[] | null
+  creator?: CreatorReputation | null
 }
 
 const HOUR = 3600_000
@@ -167,6 +168,60 @@ export function scorePool(pool: GtPool, extras: RiskExtras = {}, now = Date.now(
     factors.push(scoreHolders(extras.holders))
   }
 
+  // Creator reputation (max 15) — deployer wallet age from on-chain history.
+  // A serial rugger cycles fresh wallets; an aged deployer is harder to fake.
+  let creatorCap = 100
+  if (extras.creator && extras.creator.walletAgeDays !== null) {
+    const days = extras.creator.walletAgeDays
+    const score = days >= 180 ? 15 : days >= 90 ? 12 : days >= 30 ? 9 : days >= 7 ? 5 : 2
+    creatorCap = days < 1 ? 39 : days < 7 ? 64 : 100
+    factors.push({
+      key: 'creator',
+      label: 'Creator reputation',
+      score,
+      max: 15,
+      note:
+        days < 7
+          ? `Deployer wallet is only ${days.toFixed(1)}d old — fresh wallets are the serial-rug pattern, score capped`
+          : `Deployer wallet has ${days.toFixed(0)}d of on-chain history${extras.creator.cappedHistory ? ' (1000+ tx)' : ''}`,
+    })
+  } else {
+    unknowns.push({
+      key: 'creator',
+      label: 'Creator reputation',
+      score: 0,
+      max: 15,
+      note: 'Unknown — deployer history could not be read (authority revoked or RPC unavailable), not scored',
+    })
+  }
+
+  // Holder retention (max 15) — dynamic behaviour proxy from 24h flow:
+  // holders who stay show two-sided flow; a one-way exit shows sell dominance
+  // persisting beyond the first hour. Low activity degrades to unknown.
+  const tx24 = pool.buysH24 + pool.sellsH24
+  if (tx24 >= 20) {
+    const sellRatio24 = pool.sellsH24 / tx24
+    const score = sellRatio24 <= 0.45 ? 15 : sellRatio24 <= 0.55 ? 11 : sellRatio24 <= 0.65 ? 7 : sellRatio24 <= 0.75 ? 4 : 1
+    factors.push({
+      key: 'retention',
+      label: 'Holder retention (24h)',
+      score,
+      max: 15,
+      note:
+        sellRatio24 > 0.65
+          ? `Sells are ${(sellRatio24 * 100).toFixed(0)}% of 24h flow — holders are leaving, not staying`
+          : `24h flow stays two-sided (${(sellRatio24 * 100).toFixed(0)}% sells) — holders are holding`,
+    })
+  } else {
+    unknowns.push({
+      key: 'retention',
+      label: 'Holder retention (24h)',
+      score: 0,
+      max: 15,
+      note: 'Unknown — too few trades in 24h to judge whether holders stay, not scored',
+    })
+  }
+
   const earned = factors.reduce((sum, f) => sum + f.score, 0)
   const availableMax = factors.reduce((sum, f) => sum + f.max, 0)
   const rawTotal = availableMax > 0 ? Math.round((earned / availableMax) * 100) : 0
@@ -180,7 +235,7 @@ export function scorePool(pool: GtPool, extras: RiskExtras = {}, now = Date.now(
       : extras.authorities.mintAuthority !== null || extras.authorities.freezeAuthority !== null
         ? 64
         : 100
-  const total = Math.min(rawTotal, cap)
+  const total = Math.min(rawTotal, cap, creatorCap)
   const band: RiskBand = total >= 65 ? 'green' : total >= 40 ? 'yellow' : 'red'
   const label = band === 'green' ? 'Lower risk' : band === 'yellow' ? 'Caution' : 'High risk'
   return { total, band, label, availableMax, factors, unknowns }
