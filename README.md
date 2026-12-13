@@ -26,10 +26,14 @@ Real device (vivo V2057A, Android 10), live Solana mainnet pool data:
 - **Watchlist** — star any pool from the feed or from its risk report; the
   `★ Watchlist` filter at the top of the feed lists your starred pools and
   survives a restart (stored on-device with MMKV).
-- **Risk report** — tap any pool for the full score breakdown: six market
-  factors plus two on-chain checks (mint/freeze authority, holder
-  concentration), each with its points and a one-line explanation. A check
-  that could not run is shown as *unknown* and is never scored as a pass.
+- **Risk report** — a three-dimensional dynamic risk radar: *token
+  attributes* (six market factors + mint/freeze authority + holder
+  concentration), *creator history* (deployer wallet age from on-chain
+  signature history — a fresh deployer wallet caps the score, the
+  serial-rug pattern), and *holder behaviour* (24h retention: whether
+  flow stays two-sided or holders are exiting). Each factor shows its
+  points and a one-line explanation; a check that could not run is shown
+  as *unknown* and is never scored as a pass.
 - **Wallet** — connect a Solana wallet with Mobile Wallet Adapter
   (via `@wallet-ui/react-native-kit`), Sign-In With Solana, balances and
   activity (from the official `expo-kit-wallet` scaffold). The app starts on
@@ -63,8 +67,11 @@ volume, price change, FDV), plus mint/freeze authority read from the token's
 mint account on Solana mainnet. Holder concentration is attempted from
 `top_holders`; when that endpoint is not available on the free tier the factor
 is not shown at all, and the score is normalised over the checks that did
-return data. Hard cap: both mint and freeze authority still active caps the
+return data. Hard caps: both mint and freeze authority still active caps the
 total in High risk (≤39); either one active caps it below Lower risk (≤64).
+Creator reputation adds a second cap: a deployer wallet under 1 day old caps
+at ≤39, under 7 days at ≤64. Holder retention needs ≥20 trades in 24h,
+otherwise it is shown as unknown rather than guessed.
 
 **API key safety:** the app ships with **no API key** — the default base URL is
 the free public GeckoTerminal API (`https://api.geckoterminal.com/api/v2`),
